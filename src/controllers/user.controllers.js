@@ -356,7 +356,7 @@ const getuserChannelProfile = asyncHandler( async(req,res)=>{
                 username: username?.toLowerCase()
             }
         },
-        {
+        {   //2 data ko combine karne ke liye lookup use karte hai
             $lookup: {
                 from: "subscriptions",  //kaha se dekhna chahte hoo??
                 localField: "_id",      
@@ -372,7 +372,7 @@ const getuserChannelProfile = asyncHandler( async(req,res)=>{
                 as: "subscribedTo"  //maine kiya hai
             }
         },
-        {
+        {   //aditional field add kar deta hai
             $addFields: {
                 subscribersCount: {
                     $size: "$subscribers"
@@ -389,7 +389,7 @@ const getuserChannelProfile = asyncHandler( async(req,res)=>{
                 }
             }
         },
-        {
+        {   //projection deta hai ki main all value ko nhi dunga ,only selected value dunga
             $project:{
                 fullname: 1,
                 username: 1,
