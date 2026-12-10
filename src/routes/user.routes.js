@@ -42,7 +42,7 @@ router.route("/change-password").post(verifyJWT,changeCurrentPassword)
 router.router("/current-user").get(verifyJWT,getCurrentUser)
 router.route("/update-detail").patch(verifyJWT,updateAccountDetails)
 router.route("/avatar").patch(verifyJWT,upload.single("avatar"), updateUserAvatar)
-router.route("/cover-image").patch(verifyJWT,upload.single("/coverImage"), updateUserCoverImage)
+router.route("/cover-image").patch(verifyJWT,upload.single("coverImage"), updateUserCoverImage)
 router.route("/c/:username").get(verifyJWT,getuserChannelProfile)
 router.route("/history").get(verifyJWT,getWatchHistory)
 
