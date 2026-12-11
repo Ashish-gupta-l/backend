@@ -176,12 +176,12 @@ const deleteVideo = asyncHandler(async (req, res) => {
     if(!video){
         throw new ApiError(401,"you cannot delete this file")
     }
-    console.log(video.videoFile);
+    // console.log(video.videoFile);
     
     const deletedFile = await deleteOnCloudinary(video.videoFile,"video")
-    console.log(video);
+    // console.log(video);
     
-    console.log(deletedFile);
+    // console.log(deletedFile);
     
     if(deletedFile.result!="ok"){
         throw new ApiError(404, "failed to delete videofile")
@@ -203,10 +203,47 @@ const deleteVideo = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200,{},"file deleted Successfully"))
 })
 
+const togglePublishStatus = asyncHandler(async (req, res) => {
+    const { videoId } = req.params
+
+    if(!isValidObjectId(videoId)){
+        throw new ApiError(404,"video is required")
+    }
+
+    const video = await Video.findById(videoId)
+
+    if(!video){
+        throw new ApiError(404,"video not found")
+    }
+    // console.log(video.owner);
+    // console.log(req.user._id);
+    
+    if(video.owner.toString() != req.user._id.toString()){
+        throw new ApiError(404, "you are not authorized")
+    }
+
+    const modifyPublish = await Video.findByIdAndUpdate(
+        videoId,
+        {
+            $set: {
+                isPublished: !video.isPublished
+            }
+        },
+        {
+            new: true
+        }
+    )
+
+    return res.status(200)
+    .json(new ApiResponse(200,modifyPublish,"toggle successfully"))
+
+})
+
 
 export {
     publishAVideo,
     getVideoById,
     updateVideo,
-    deleteVideo
+    deleteVideo,
+    togglePublishStatus
 }
