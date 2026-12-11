@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
+import { log } from "console";
 import fs from "fs"
 
 
@@ -29,4 +30,23 @@ const uploadOnCloudinary = async (localFilePath) => {
 
 }
 
-export {uploadOnCloudinary}
+const deleteOnCloudinary = async (filePath) => {
+    try {
+        if(!filePath) return null;
+        // console.log(filePath);  //http://res.cloudinary.com/dpiqbtxb7/image/upload/v1796959393/tu2mhhdudftdzhufcgj.jpg
+        
+        const fileName = filePath.split("/").pop().split(".")[0];
+        // console.log(fileName); //tu2mrmhhddduhufcgj
+        
+        const response = await cloudinary.uploader.destroy(fileName)
+        // console.log(response);  //{ result: 'ok' }
+        
+
+        return response
+        
+    } catch (error) {
+        return null;
+    }
+}
+
+export {uploadOnCloudinary,deleteOnCloudinary}

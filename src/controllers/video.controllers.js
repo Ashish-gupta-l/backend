@@ -3,7 +3,7 @@ import { ApiError} from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import {Video} from "../models/video.models.js"
 import {User} from "../models/user.models.js"
-import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { deleteOnCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import mongoose from "mongoose";
 
 // const getAllVideos = asyncHandler(async(req,res)=>{
@@ -99,8 +99,68 @@ const getVideoById = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200,video,"video search successfully"))
 })
 
+const updateVideo = asyncHandler(async (req, res) => {
+    const { videoId } = req.params
+    //TODO: update video details like title, description, thumbnail
+
+    const{title , description} = req.body
+
+    if(!videoId?.trim()){
+        throw new ApiError(400,"videoId is required")
+    }
+
+    if(!mongoose.isValidObjectId(videoId)){
+        throw new ApiError(404,"invalid video id")
+    }
+
+    const owner = await Video.findOne({
+        _id: videoId,
+        owner: req.user._id
+    })
+
+    if(!owner){
+        throw new ApiError(404,"video not found | You are not authorized")
+    }
+
+    const thumbnailPath = req.file?.path
+
+    if(!thumbnailPath){
+        throw new ApiError(400,"thumbnail are missing")
+    }
+
+    const thumbnail = await uploadOnCloudinary(thumbnailPath)
+
+    if(!thumbnail){
+        throw new ApiError(404,"thumbnail uploading error")
+    }
+
+    const video = await Video.findByIdAndUpdate(
+        videoId,
+        {
+            $set: {
+                title,
+                description,
+                thumbnail: thumbnail.url
+            }
+        },
+        {
+            new: true
+        }
+    )
+    
+    const oldThumbnail = await deleteOnCloudinary(owner.thumbnail)
+    console.log("Old thumbnail:", oldThumbnail);
+    if(!oldThumbnail){
+        throw new ApiError(500,"failed to delete old thumbnail")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,video,"Update Successfully"))
+})
+
 
 export {
     publishAVideo,
-    getVideoById
+    getVideoById,
+    updateVideo
 }
