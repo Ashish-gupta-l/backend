@@ -6,24 +6,68 @@ import {User} from "../models/user.models.js"
 import { deleteOnCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
 import mongoose, { isValidObjectId } from "mongoose";
 
-// const getAllVideos = asyncHandler(async(req,res)=>{
-//     const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query
-//     //TODO: get all videos based on query, sort, pagination
+const getAllVideos = asyncHandler(async(req,res)=>{
+    const { page = 1, limit = 10, query=" ", sortBy, sortType, userId } = req.query
+    //TODO: get all videos based on query, sort, pagination
 
-//     const pipeline= [];
+    const videos = await Video.aggregate([
+        {
+            $match: {
+                $or:[
+                    {
+                        title: {
+                            $regex: query, $options: "i" //"i" match strickly check nhi karega
+                        }
+                    },
+                    {
+                        description: {
+                            $regex: query, $options: "i"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "createdBy"
+            }
+        },
+        {
+            $unwind: "$createdBy"
+        },
+        {
+            $project: {
+                videoFile: 1,
+                thumbnail: 1,
+                title: 1,
+                description: 1,
+                createdBy :{
+                    username: 1,
+                    fullname: 1,
+                    avatar: 1
+                }
+            }
+        },
+        {
+            $sort: {
+                [sortBy] : sortType === 'asc' ? 1 : -1
+            }
+        },
+        {
+            $skip: (page-1)*limit
+        },
+        {
+            $limit: parseInt(limit)
+        }
+    ])
 
-//     if(query){
-//         pipeline.push(
-//             {
-//                 $match: {
-//                     $or: {title: }
-//                 }
-//             }
-//         )
-//     } 
-
+    return res.status(200)
+    .json(new ApiResponse(200,videos,"All video fetch sccessfully"))
     
-// })
+})
 
 
 const publishAVideo = asyncHandler(async (req, res) => {
@@ -245,5 +289,6 @@ export {
     getVideoById,
     updateVideo,
     deleteVideo,
-    togglePublishStatus
+    togglePublishStatus,
+    getAllVideos
 }
