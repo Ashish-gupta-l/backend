@@ -4,7 +4,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import {Video} from "../models/video.models.js"
 import {User} from "../models/user.models.js"
 import { deleteOnCloudinary, uploadOnCloudinary } from "../utils/cloudinary.js";
-import mongoose from "mongoose";
+import mongoose, { isValidObjectId } from "mongoose";
 
 // const getAllVideos = asyncHandler(async(req,res)=>{
 //     const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query
@@ -101,6 +101,8 @@ const getVideoById = asyncHandler(async (req, res) => {
 
 const updateVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
+    // console.log(videoId);
+    
     //TODO: update video details like title, description, thumbnail
 
     const{title , description} = req.body
@@ -149,7 +151,7 @@ const updateVideo = asyncHandler(async (req, res) => {
     )
     
     const oldThumbnail = await deleteOnCloudinary(owner.thumbnail)
-    console.log("Old thumbnail:", oldThumbnail);
+    // console.log("Old thumbnail:", oldThumbnail);
     if(!oldThumbnail){
         throw new ApiError(500,"failed to delete old thumbnail")
     }
@@ -158,9 +160,53 @@ const updateVideo = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200,video,"Update Successfully"))
 })
 
+const deleteVideo = asyncHandler(async (req, res) => {
+    const { videoId } = req.params
+    //TODO: delete video
+
+    if(!isValidObjectId(videoId)){
+        throw new ApiError(404, "video not found")
+    }
+
+    const video = await Video.findOne({
+        _id: videoId,
+        owner: req.user._id
+    })
+
+    if(!video){
+        throw new ApiError(401,"you cannot delete this file")
+    }
+    console.log(video.videoFile);
+    
+    const deletedFile = await deleteOnCloudinary(video.videoFile,"video")
+    console.log(video);
+    
+    console.log(deletedFile);
+    
+    if(deletedFile.result!="ok"){
+        throw new ApiError(404, "failed to delete videofile")
+    }
+    
+    const deletedthumbnail = await deleteOnCloudinary(video.thumbnail,"image")
+
+    if(deletedthumbnail.result!="ok"){
+        throw new ApiError(404, "failed to delete thumbnail")
+    }
+
+    const deletedVideo = await Video.findByIdAndDelete(videoId)
+
+    if(!deletedVideo){
+        throw new ApiError(404, "failed to delete video")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,{},"file deleted Successfully"))
+})
+
 
 export {
     publishAVideo,
     getVideoById,
-    updateVideo
+    updateVideo,
+    deleteVideo
 }

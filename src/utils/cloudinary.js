@@ -30,15 +30,17 @@ const uploadOnCloudinary = async (localFilePath) => {
 
 }
 
-const deleteOnCloudinary = async (filePath) => {
+const deleteOnCloudinary = async (filePath,type) => {
     try {
         if(!filePath) return null;
         // console.log(filePath);  //http://res.cloudinary.com/dpiqbtxb7/image/upload/v1796959393/tu2mhhdudftdzhufcgj.jpg
         
         const fileName = filePath.split("/").pop().split(".")[0];
-        // console.log(fileName); //tu2mrmhhddduhufcgj
+        console.log(fileName); //tu2mrmhhddduhufcgj
         
-        const response = await cloudinary.uploader.destroy(fileName)
+        const response = await cloudinary.uploader.destroy(fileName,{
+            resource_type: type
+        })
         // console.log(response);  //{ result: 'ok' }
         
 
@@ -46,7 +48,11 @@ const deleteOnCloudinary = async (filePath) => {
         
     } catch (error) {
         return null;
+        // console.log("Actual error:", error);
+        // console.log("Error details:", JSON.stringify(error, null, 2));
+        // throw error;
     }
 }
+
 
 export {uploadOnCloudinary,deleteOnCloudinary}
