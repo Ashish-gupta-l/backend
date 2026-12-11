@@ -1,0 +1,84 @@
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { ApiError} from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import {Video} from "../models/video.models.js"
+import {User} from "../models/user.models.js"
+import { uploadOnCloudinary } from "../utils/cloudinary.js";
+
+// const getAllVideos = asyncHandler(async(req,res)=>{
+//     const { page = 1, limit = 10, query, sortBy, sortType, userId } = req.query
+//     //TODO: get all videos based on query, sort, pagination
+
+//     const pipeline= [];
+
+//     if(query){
+//         pipeline.push(
+//             {
+//                 $match: {
+//                     $or: {title: }
+//                 }
+//             }
+//         )
+//     } 
+
+    
+// })
+
+
+const publishAVideo = asyncHandler(async (req, res) => {
+    const { title, description} = req.body
+    // TODO: get video, upload to cloudinary, create video
+
+    // 1. Get title and description from req.body.
+    // 2. Get video file and thumbnail from req.files (assuming your upload middleware handles them).
+    // 3. Upload those files to Cloudinary.
+    // 4. Create a new document in MongoDB using Video.create().
+    // 5. Associate the video with the logged-in user.
+
+    if(!title || !description) {
+        throw new ApiError(401, "title and description are required")
+    }
+
+    const videoFilePath = req.files?.videoFile?.[0]?.path;
+    const thumbnailPath = req.files?.thumbnail?.[0]?.path;
+
+    if(!videoFilePath || !thumbnailPath){
+        throw new ApiError(402,"video & thumbnail are reqired")
+    }
+
+    const videoFile = await uploadOnCloudinary(videoFilePath);
+    const thumbnail = await uploadOnCloudinary(thumbnailPath);
+
+    if(!videoFile || !thumbnail){
+        throw new ApiError(402, "Video & thumbnail are not uploaded on cloudinary")
+    }
+
+    console.log(videoFile)
+    const video = await Video.create({
+        videoFile: videoFile.url,
+        thumbnail: thumbnail.url,
+        title,
+        description,
+        owner: req.user._id,
+        duration: videoFile.duration
+
+    })
+
+    const createdVideo = await Video.findById(video._id)
+
+    if(!createdVideo){
+        throw new ApiError(500,"Something went wrong while uploading video")
+    }
+
+    return res
+    .status(200)
+    .json(new ApiResponse(200,createdVideo,"Video uploaded successfully"))
+})
+
+
+
+
+export {
+    publishAVideo,
+    getVideoById
+}
