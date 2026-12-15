@@ -1,0 +1,90 @@
+import { isValidObjectId } from "mongoose";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { ApiError } from "../utils/ApiError";
+import {Like } from "../models/like.models.js"
+import { ApiResponse } from "../utils/ApiResponse";
+
+
+
+const toggleVideoLike = asyncHandler(async(req,res)=>{
+    const {videoId} = req.params
+
+    if(!isValidObjectId(videoId)){
+        throw new ApiError(402,"invalid video id")
+    }
+
+    const videoLike = await Like.findOne({   //check karega ki video like hai 
+        video: videoId,
+        likeBy: req.user._id
+    })
+
+    if(!videoLike){  //agar video like nhi hai 
+        const likedvideo = await Like.create(
+            {
+                video: videoId,
+                likeBy: req.user._id
+            }
+        )
+
+        if(!likedvideo){
+            throw new ApiError(500,"something went wrong while liking video")
+        }
+
+        return res.status(200)
+        .json(new ApiResponse(200,likedvideo,"video like successfully"))
+
+    }
+
+    const dislikedVideo = await Like.findByIdAndDelete(videoLike._id)
+
+    if(!dislikedVideo){
+        throw new ApiError(500,"something went wrong while disliking video")
+    }
+
+
+    return res.status(200)
+    .json(new ApiResponse(200,dislikedVideo,"video dislike successfully"))
+
+})
+
+const toggleCommentLike = asyncHandler(async(req,res)=>{
+    const {commentId} = req.params
+    if(!isValidObjectId(commentId)){
+        throw new ApiError(400,"invalid comment id")
+    }
+
+    const commentLike = await Like.findOne({
+        comment: commentId,
+        likedBy: req.user._id
+    })
+
+    if(!commentLike){
+        const like = await Like.create({
+            comment: commentId,
+            likedBy: req.user._id
+        })
+
+        if(!like){
+            throw new ApiError(500,"Error while liking")
+        }
+
+        return res.status(200)
+        .json(new ApiResponse(200,like,"like successful on comment"))
+    }
+
+    const dislike = await Like.findByIdAndDelete(commentLike._id);
+
+    if(!dislike){
+        throw new ApiError(500,"Error while disliking comment")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,{},"dislike comment"))
+})
+
+
+
+export {
+    toggleVideoLike,
+    toggleCommentLike
+}
