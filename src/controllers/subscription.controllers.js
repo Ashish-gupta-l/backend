@@ -139,7 +139,7 @@ const getSubscribedChannels = asyncHandler(async (req, res) => {
         },
         {
             $addFields: {
-                subscriber: {
+                channel: {
                     $first: "$channelDetail"
                 }
             }

@@ -1,0 +1,142 @@
+import mongoose, { isValidObjectId } from "mongoose"
+import { Playlist } from "../models/playlist.models.js"
+import { ApiError } from "../utils/ApiError.js"
+import { ApiResponse } from "../utils/ApiResponse.js"
+import { asyncHandler } from "../utils/asyncHandler.js"
+
+//req.user yeh middleware ke through aata hai isko import karne ki jarurat bhi nhi hoti
+
+const createPlaylist = asyncHandler(async (req, res) => {
+    const {name, description} = req.body
+    //TODO: create playlist
+
+    if(!name || !description){
+        throw new ApiError(400,"name and description are required")
+    }
+
+    const exist = await Playlist.findOne({
+        name,
+        owner: req.user._id
+    })
+
+    if(exist){
+        throw new ApiError(400,"This playlist Already exist")
+    }
+
+    const playlist = await Playlist.create({
+        name,
+        description,
+        owner: req.user._id
+    })
+
+    if(!playlist){
+        throw new ApiError(500,"Error while creating playlist")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,playlist,"playlist created successfully"))
+})
+
+const getUserPlaylists = asyncHandler(async (req, res) => {
+    const {userId} = req.params
+    //TODO: get user playlists
+
+    if(!isValidObjectId(userId)){
+        throw new ApiError(400,"Invalid user Id")
+    }
+
+    const playlists = await Playlist.aggregate([
+        {
+            $match: {
+                owner: new mongoose.Types.ObjectId(userId)
+            }
+        },
+        {
+            $lookup: {
+                from: "videos",
+                localField: "videos",
+                foreignField: "_id",
+                as: "videos",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "userDetail",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        fullname: 1,
+                                        username: 1,
+                                        avatar: 1
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields: {
+                            owner: {
+                                $first: "$userDetail"
+                            }
+                        }
+                    },
+                    {
+                        $project: {
+                            thumbnail: 1,
+                            title: 1,
+                            description: 1,
+                            owner: 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "createdBy",
+                pipeline: [
+                    {
+                        $project: {
+                            fullname: 1,
+                            username: 1,
+                            avatar: 1
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            $addFields: {
+                createdBy: {
+                    $first: "$createdBy"
+                }
+            }
+        },
+        {
+            $project:{
+                videos: 1,
+                createdBy: 1,
+                name: 1,
+                description: 1
+            }
+        }
+    ])
+
+    if(playlists.length === 0){
+        throw new ApiError(400,"playlist not found")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,playlists,"Playlists fetched"))
+})
+
+
+export{
+    createPlaylist,
+    getUserPlaylists
+}
