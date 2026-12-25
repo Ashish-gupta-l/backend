@@ -332,10 +332,87 @@ const removeVideoToPlaylist = asyncHandler(async (req,res) => {
 
 })
 
+const deletePlaylist = asyncHandler(async (req, res) => {
+    const {playlistId} = req.params
+    // TODO: delete playlist
+    if(!playlistId){
+        throw new ApiError(400,"playlist id is required")
+    }
+    if(!isValidObjectId(playlistId)){
+        throw new ApiError(400,"invalid playlist id")
+    }
+
+    const playlist = await Playlist.findById(playlistId);
+    if(!playlist){
+        throw new ApiError(404,"playlist not found")
+    }
+    if(playlist.owner.toString()!=req.user._id){
+        throw new ApiError(401,"you are unauthorized")
+    }
+
+    const deletePlaylist = await Playlist.findByIdAndDelete(playlist._id)
+
+    if(!deletePlaylist){
+        throw new ApiError(500,"error while deleting playlist")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,{},"playlist deleted successfully"))
+})
+
+const updatePlaylist = asyncHandler(async (req, res) => {
+    const {playlistId} = req.params
+    const {name, description} = req.body
+    //TODO: update playlist
+    if(!playlistId){
+        throw new ApiError(400,"playlist id is required");
+    }
+    if(!isValidObjectId(playlistId)){
+        throw new ApiError(400,"invalid playlist id")
+    }
+
+    if(!name || !description){
+        throw new ApiError(400,"all fields are required")
+    }
+
+    const playlist = await Playlist.findById(playlistId)
+
+    if(!playlist){
+        throw new ApiError(400,"playlist not found")
+    }
+
+    if(playlist.owner.toString()!==req.user._id){
+        throw new ApiError("you can not update playlist")
+    }
+
+    const update = await Playlist.findByIdAndUpdate(
+        playlistId,
+        {
+            $set:{
+                name,
+                description
+            }
+        },
+        {
+            new: true
+        }
+    )
+
+    if(!update){
+        throw new ApiError(500,"error while updating playlist")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,update,"playlist update successfully"))
+
+})
+
 export{
     createPlaylist,
     getUserPlaylists,
     getPlaylistById,
     addVideoToPlaylist,
-    removeVideoToPlaylist
+    removeVideoToPlaylist,
+    deletePlaylist,
+    updatePlaylist
 }
