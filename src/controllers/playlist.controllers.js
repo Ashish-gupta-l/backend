@@ -237,10 +237,105 @@ const getPlaylistById = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200,listOfPlatlist,"playlist is fetched by playlist id"))
 })
 
+const addVideoToPlaylist = asyncHandler(async (req, res) => {
+    const {playlistId, videoId} = req.params
 
+    if(!playlistId || !videoId){
+        throw new ApiError(402,"playlistId & videoId are required")
+    }
+
+    if(!isValidObjectId(playlistId) || !isValidObjectId(videoId)){
+        throw new ApiError(404,"invalid playlist id and video id")
+    }
+
+    const playlist = await Playlist.findById(playlistId)
+
+    if(!playlist) {
+        throw new ApiError(400,"playlist not found")
+    }
+    if(playlist.owner.toString() != req.user._id){
+        throw new ApiError(401, "not eligible to add video in this playlist")
+    }
+
+    const existVideo = playlist.videos.some((video)=> video.toString() === videoId)
+
+    if(existVideo === true){
+        throw new ApiError(400,"video already exist");
+    }
+
+    const addVideo = await Playlist.findByIdAndUpdate(
+        playlistId,
+        {
+            $set: {
+                videos: [...playlist.video, videoId]
+            }
+        },
+        {
+            new: true
+        }
+    )
+
+    if(!addVideo){
+        throw new ApiError(500,"failed to upload due to server fault")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200, addVideo, "video added to playlist"))
+})
+
+const removeVideoToPlaylist = asyncHandler(async (req,res) => {
+    const {playlistId, videoId} = req.params
+
+    if(!playlistId || !videoId){
+        throw new ApiError(402,"playlistId & videoId are required")
+    }
+
+    if(!isValidObjectId(playlistId) || !isValidObjectId(videoId)){
+        throw new ApiError(404,"invalid playlist id and video id")
+    }
+
+    const playlist = await Playlist.findById(playlistId)
+
+    if(!playlist) {
+        throw new ApiError(400,"playlist not found")
+    }
+    if(playlist.owner.toString() != req.user._id){
+        throw new ApiError(401, "not eligible to add video in this playlist")
+    }
+
+    const existVideo = playlist.videos.some((video)=> video.toString() === videoId)
+
+    if(existVideo === false){
+        throw new ApiError(400,"video does not exist");
+    }
+
+    const modifyVideo = playlist.videos.filter((video)=> video.toString() != videoId)
+
+    const removeVideo = await Playlist.findByIdAndUpdate(
+        playlistId,
+        {
+            $set:{
+                videos: modifyVideo
+            }
+        },
+        {
+            new: true
+        }
+    )
+
+    if(!removeVideo) {
+        throw new ApiError(500,"server side error while removing video from playlist")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,removeVideo,"video remove successfully from playlist"))
+
+})
 
 export{
     createPlaylist,
     getUserPlaylists,
-    getPlaylistById
+    getPlaylistById,
+    addVideoToPlaylist,
+    removeVideoToPlaylist
 }
