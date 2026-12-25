@@ -135,8 +135,112 @@ const getUserPlaylists = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200,playlists,"Playlists fetched"))
 })
 
+const getPlaylistById = asyncHandler(async (req, res) => {
+    const {playlistId} = req.params
+    //TODO: get playlist by id
+    if(!isValidObjectId(playlistId)){
+        throw new ApiError(400,"invalid playlist id")
+    }
+
+    const playlist = await Playlist.findById(playlistId);
+
+    if(!playlist){
+        throw new ApiError(404,"playlist does not exist");
+    }
+
+    const listOfPlatlist = await Playlist.aggregate([
+        {
+            $match: mongoose.Types.ObjectId(playlistId)
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "createdBy",
+                pipeline:[
+                    {
+                        $project: {
+                            username: 1,
+                            avatar: 1,
+                            fullname: 1
+                        }
+                    },
+                ]
+            }
+        },
+        {
+            $addFields: {
+                createdBy: {
+                    $first: "$createdBy"
+                }
+            }
+        },
+        {
+            $lookup: {
+                from: "videos",
+                localField: "videos",
+                foreignField: "_id",
+                as: "videos",
+                pipeline: [
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline: [
+                                {
+                                    $project:{
+                                        fullname: 1,
+                                        username: 1,
+                                        avatar: 1
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields: {
+                            owner: {
+                                $first: "$owner"
+                            }
+                        }
+                    },
+                    {
+                        $project: {
+                            thumbnail: 1,
+                            title: 1,
+                            duration: 1,
+                            views: 1,
+                            owner: 1,
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            $project: {
+                videos: 1,
+                description: 1,
+                createdBy: 1,
+                owner: 1
+            }
+        }
+    ])
+
+    if(!listOfPlatlist){
+        throw new ApiError(400, "playlist does not fetched")
+    }
+
+    return res.status(200)
+    .json(new ApiResponse(200,listOfPlatlist,"playlist is fetched by playlist id"))
+})
+
+
 
 export{
     createPlaylist,
-    getUserPlaylists
+    getUserPlaylists,
+    getPlaylistById
 }
